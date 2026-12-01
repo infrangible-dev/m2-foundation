@@ -18,6 +18,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Keeps the cached package list current and adds an admin notification for new packages and new releases.
+ *
+ * Packages that are no Magento modules or themes are left out, basic modules get no notification (see
+ * Packagist::getPackage()).
  */
 class Cron
 {
@@ -40,7 +43,7 @@ class Cron
     }
 
     /**
-     * Updates the cached packages and adds a notification for every new package or release.
+     * Updates the cached packages and adds a notification for every new package or release, except basic ones.
      *
      * @return void
      */
@@ -108,10 +111,16 @@ class Cron
                 continue;
             }
 
+            if (! $package[ 'magento' ]) {
+                unset($packages[ $packageName ]);
+
+                continue;
+            }
+
             $previousTime = isset($cachedPackages[ $packageName ]) ?
                 (strtotime($cachedPackages[ $packageName ][ 'time' ]) ?: 0) : 0;
 
-            if ((strtotime($package[ 'time' ]) ?: 0) > $previousTime) {
+            if (! $package[ 'basic' ] && (strtotime($package[ 'time' ]) ?: 0) > $previousTime) {
                 $this->addNotice($package);
             }
 

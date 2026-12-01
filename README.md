@@ -31,8 +31,9 @@ In production mode, also run `bin/magento setup:di:compile` and `bin/magento set
 
 ### Infrangible Solutions page
 
-**Infrangible > Infrangible Solutions** in the admin lists every Infrangible module with its latest version, the release
-date and the installed version. Outdated modules are listed first, modules that are not installed last.
+**Infrangible > Infrangible Solutions** in the admin lists every Infrangible module and theme with its latest version,
+the release date and the installed version. Outdated modules are listed first, modules that are not installed last.
+Packages for developers that are no Magento modules, like the PHPStan rules, are not listed.
 
 The list is cached and kept up to date by the cron job. Until the cron job has run for the first time, the page shows a
 **Load from Packagist** button that loads the list immediately. Loading all modules takes about half a minute.
@@ -51,7 +52,13 @@ The cron job `infrangible_check_package_update` runs at minute 30 of every hour 
 3. loads every new or released module and adds an admin notification
    (**System > Other Settings > Notifications**) when its release is newer than the cached one
 
+Basic modules that other modules are built on (Packagist keyword `Foundation`, like `infrangible/m2-core` or this
+module) get no notification: the shop receives them as dependencies of the modules that use them. The Infrangible
+Solutions page still shows when they are outdated.
+
 The first run only fills the cache and does not add notifications. A module that cannot be loaded is skipped and logged.
+Version 3.0.3 removes the cache once while it is installed, so the next run loads the list again without
+notifications.
 
 The cache and the time of the last check are stored as the Magento flags `infrangible_foundation_available_packages`
 and `infrangible_foundation_check_time`.

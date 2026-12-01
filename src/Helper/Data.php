@@ -111,7 +111,8 @@ class Data
     /**
      * Returns the cached packages or null if they have not been loaded yet.
      *
-     * @return array<string, array{name: string, description: string, version: string, time: string}>|null
+     * @return array<string, array{name: string, description: string, version: string, time: string,
+     *     magento?: bool, basic?: bool}>|null
      */
     public function getCachedPackages(): ?array
     {
@@ -124,7 +125,8 @@ class Data
      * Stores the packages in the cache.
      *
      * @param array $packages package name => name, description, version and time of the latest release
-     * @phpstan-param array<string, array{name: string, description: string, version: string, time: string}> $packages
+     * @phpstan-param array<string, array{name: string, description: string, version: string, time: string,
+     *     magento?: bool, basic?: bool}> $packages
      * @return void
      */
     public function saveCachedPackages(array $packages): void
@@ -138,11 +140,13 @@ class Data
     }
 
     /**
-     * Loads all packages from Packagist and caches them.
+     * Loads all Magento packages from Packagist and caches them.
      *
-     * A package that cannot be loaded keeps its cached data.
+     * A package that cannot be loaded keeps its cached data. Packages that are no Magento modules or themes, like the
+     * PHPStan rules for developers, are left out.
      *
-     * @return array<string, array{name: string, description: string, version: string, time: string}>
+     * @return array<string, array{name: string, description: string, version: string, time: string,
+     *     magento?: bool, basic?: bool}>
      * @throws RuntimeException if the package list cannot be loaded
      */
     public function refreshPackages(): array
@@ -153,7 +157,11 @@ class Data
 
         foreach ($this->packagist->getPackageNames() as $packageName) {
             try {
-                $packages[ $packageName ] = $this->packagist->getPackage($packageName);
+                $package = $this->packagist->getPackage($packageName);
+
+                if ($package[ 'magento' ]) {
+                    $packages[ $packageName ] = $package;
+                }
             } catch (Exception $exception) {
                 $this->logging->error($exception);
 

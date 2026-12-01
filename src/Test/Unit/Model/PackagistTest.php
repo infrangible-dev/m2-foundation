@@ -14,6 +14,7 @@ use Infrangible\Foundation\Model\Packagist;
 use Magento\Framework\HTTP\Client\Curl;
 use Magento\Framework\HTTP\Client\CurlFactory;
 use Magento\Framework\Serialize\Serializer\Json;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -135,10 +136,52 @@ class PackagistTest extends TestCase
                 'name'        => 'infrangible/m2-core',
                 'description' => 'Core',
                 'version'     => '4.0.0',
-                'time'        => '2025-10-03T00:56:16+00:00'
+                'time'        => '2025-10-03T00:56:16+00:00',
+                'magento'     => true,
+                'basic'       => false
             ],
             $this->createPackagist()->getPackage('infrangible/m2-core')
         );
+    }
+
+    /**
+     * Basic modules have the keyword "Foundation"; packages of other types than magento2-* are no Magento packages.
+     *
+     * @dataProvider packageKindProvider
+     *
+     * @param string $type
+     * @param string $keywords JSON list
+     * @param bool $magento
+     * @param bool $basic
+     * @return void
+     */
+    #[DataProvider('packageKindProvider')]
+    public function testGetPackageKind(string $type, string $keywords, bool $magento, bool $basic): void
+    {
+        $this->responses[ 'https://repo.packagist.org/p2/infrangible/m2-x.json' ] = [
+            200,
+            '{"packages":{"infrangible/m2-x":[{"name":"infrangible/m2-x","version":"1.0.0",' .
+            '"time":"2026-01-01T00:00:00+00:00","type":"' . $type . '","keywords":' . $keywords . '}]}}'
+        ];
+
+        $package = $this->createPackagist()->getPackage('infrangible/m2-x');
+
+        $this->assertSame([$magento, $basic], [$package[ 'magento' ], $package[ 'basic' ]]);
+    }
+
+    /**
+     * Provides type, keywords, expected "magento" and expected "basic".
+     *
+     * @return array<string, array{string, string, bool, bool}>
+     */
+    public static function packageKindProvider(): array
+    {
+        return [
+            'module'        => ['magento2-module', '["Magento","SEO"]', true, false],
+            'basic module'  => ['magento2-module', '["Magento","Foundation"]', true, true],
+            'theme'         => ['magento2-theme', '["Magento","Themes"]', true, false],
+            'PHPStan rules' => ['phpstan-extension', '["PHPStan"]', false, false]
+        ];
     }
 
     /**

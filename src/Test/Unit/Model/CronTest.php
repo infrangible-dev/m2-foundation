@@ -36,7 +36,12 @@ class CronTest extends TestCase
     /** @var array<string, mixed> */
     private array $flags = [];
 
-    /** @var array<string, array{name: string, description: string, version: string, time: string}> */
+    /**
+     * Packages on the fake Packagist.
+     *
+     * @var array<string, array{name: string, description: string, version: string, time: string, magento: bool,
+     *     basic: bool}>
+     */
     private array $packagistPackages = [];
 
     /** @var string[]|null null: the package list cannot be loaded */
@@ -151,15 +156,24 @@ class CronTest extends TestCase
      * @param string $name
      * @param string $version
      * @param string $time
+     * @param bool $magento false for packages that are no Magento modules or themes
+     * @param bool $basic true for basic modules
      * @return void
      */
-    private function publish(string $name, string $version, string $time): void
-    {
+    private function publish(
+        string $name,
+        string $version,
+        string $time,
+        bool $magento = true,
+        bool $basic = false
+    ): void {
         $this->packagistPackages[ $name ] = [
             'name'        => $name,
             'description' => $name,
             'version'     => $version,
-            'time'        => $time
+            'time'        => $time,
+            'magento'     => $magento,
+            'basic'       => $basic
         ];
 
         if (is_array($this->packagistPackageNames) && ! in_array($name, $this->packagistPackageNames, true)) {
@@ -247,6 +261,41 @@ class CronTest extends TestCase
         $this->assertSame(['infrangible/m2-new'], $this->loadedPackageNames);
         $this->assertSame(['New Infrangible Solution: infrangible/m2-new'], $this->notices);
         $this->assertArrayHasKey('infrangible/m2-new', $this->helper->getCachedPackages() ?? []);
+    }
+
+    /**
+     * New releases of basic modules are cached, but not announced.
+     *
+     * @return void
+     */
+    public function testBasicPackageWithoutNotice(): void
+    {
+        $this->publish('infrangible/m2-core', '4.0.0', '2025-10-03T00:00:00+00:00', true, true);
+        $this->cacheCurrentState();
+        $this->publish('infrangible/m2-core', '4.0.1', '2026-11-01T00:00:00+00:00', true, true);
+        $this->feedPackageNames = ['infrangible/m2-core'];
+
+        $this->cron->checkUpdate();
+
+        $this->assertSame([], $this->notices);
+        $this->assertSame('4.0.1', ($this->helper->getCachedPackages() ?? [])[ 'infrangible/m2-core' ][ 'version' ]);
+    }
+
+    /**
+     * Packages that are no Magento modules or themes are neither cached nor announced.
+     *
+     * @return void
+     */
+    public function testPackageWithoutMagentoType(): void
+    {
+        $this->publish('infrangible/m2-core', '4.0.0', '2025-10-03T00:00:00+00:00');
+        $this->cacheCurrentState();
+        $this->publish('infrangible/phpstan-magento', '1.2.18', '2026-11-30T00:00:00+00:00', false);
+
+        $this->cron->checkUpdate();
+
+        $this->assertSame([], $this->notices);
+        $this->assertSame(['infrangible/m2-core'], array_keys($this->helper->getCachedPackages() ?? []));
     }
 
     /**

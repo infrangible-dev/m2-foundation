@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.3
+
+### Changed
+
+- No admin notifications for new releases of the basic modules that other modules are built on (Packagist keyword
+  `Foundation`, e.g. `infrangible/m2-core`): shops receive them as dependencies of the modules that use them. The
+  Infrangible Solutions page still shows when they are outdated.
+- Packages that are no Magento modules or themes, like the PHPStan rules for developers, are no longer listed and get
+  no notifications.
+- The cached package list is removed once during the installation, so the cron job loads it again without
+  notifications.
+
 ## 3.0.2
 
 ### Changed

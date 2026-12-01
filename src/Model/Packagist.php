@@ -31,6 +31,12 @@ class Packagist
 
     public const TIMEOUT = 10;
 
+    /** Prefix of the Packagist types of Magento packages (modules, themes); others (e.g. PHPStan rules) are tools. */
+    public const MAGENTO_TYPE_PREFIX = 'magento2-';
+
+    /** Keyword of the basic modules that other modules are built on (topic Foundation of the module pages). */
+    public const BASIC_KEYWORD = 'Foundation';
+
     /**
      * @param CurlFactory $curlFactory
      * @param Json $json
@@ -70,8 +76,12 @@ class Packagist
     /**
      * Returns name, description, version and time of the latest tagged release of the package.
      *
+     * "magento" is false for packages that are no Magento modules or themes, like the PHPStan rules for developers.
+     * "basic" is true for the basic modules that other modules are built on: shops get them as dependencies, so their
+     * releases are no news for the shop.
+     *
      * @param string $packageName
-     * @return array{name: string, description: string, version: string, time: string}
+     * @return array{name: string, description: string, version: string, time: string, magento: bool, basic: bool}
      * @throws RuntimeException
      */
     public function getPackage(string $packageName): array
@@ -102,7 +112,10 @@ class Packagist
             'name'        => (string)($latestVersion[ 'name' ] ?? $packageName),
             'description' => (string)($latestVersion[ 'description' ] ?? ''),
             'version'     => (string)($latestVersion[ 'version' ] ?? ''),
-            'time'        => (string)($latestVersion[ 'time' ] ?? '')
+            'time'        => (string)($latestVersion[ 'time' ] ?? ''),
+            'magento'     => str_starts_with((string)($latestVersion[ 'type' ] ?? ''), static::MAGENTO_TYPE_PREFIX),
+            'basic'       => isset($latestVersion[ 'keywords' ]) && is_array($latestVersion[ 'keywords' ]) &&
+                in_array(static::BASIC_KEYWORD, $latestVersion[ 'keywords' ], true)
         ];
     }
 

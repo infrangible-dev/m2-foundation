@@ -91,11 +91,19 @@ class DataTest extends TestCase
      * @param string $name
      * @param string $version
      * @param string $time
-     * @return array{name: string, description: string, version: string, time: string}
+     * @param bool $magento false for packages that are no Magento modules or themes
+     * @return array{name: string, description: string, version: string, time: string, magento: bool, basic: bool}
      */
-    private static function package(string $name, string $version, string $time): array
+    private static function package(string $name, string $version, string $time, bool $magento = true): array
     {
-        return ['name' => $name, 'description' => $name, 'version' => $version, 'time' => $time];
+        return [
+            'name'        => $name,
+            'description' => $name,
+            'version'     => $version,
+            'time'        => $time,
+            'magento'     => $magento,
+            'basic'       => false
+        ];
     }
 
     /**
@@ -214,7 +222,8 @@ class DataTest extends TestCase
     }
 
     /**
-     * Refreshing loads every package; a package that fails keeps its cached data, an uncached one is skipped.
+     * Refreshing loads every package; a package that fails keeps its cached data, an uncached one is skipped, as are
+     * packages that are no Magento modules or themes.
      *
      * @return void
      */
@@ -225,12 +234,16 @@ class DataTest extends TestCase
         );
 
         $this->packagist->method('getPackageNames')->willReturn(
-            ['infrangible/m2-ok', 'infrangible/m2-failing', 'infrangible/m2-failing-new']
+            ['infrangible/m2-ok', 'infrangible/m2-failing', 'infrangible/m2-failing-new', 'infrangible/phpstan-magento']
         );
         $this->packagist->method('getPackage')->willReturnCallback(
             function (string $packageName): array {
                 if ($packageName === 'infrangible/m2-ok') {
                     return self::package($packageName, '2.0.0', '2025-01-01');
+                }
+
+                if ($packageName === 'infrangible/phpstan-magento') {
+                    return self::package($packageName, '1.2.18', '2026-11-30', false);
                 }
 
                 throw new RuntimeException('failed');
